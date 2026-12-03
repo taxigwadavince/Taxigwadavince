@@ -130,7 +130,8 @@ export function BookingForm() {
       if (!res.ok || !json.ref) throw new Error(json.error || "Envoi impossible");
       // E-mail à Vincent via Web3Forms, envoyé depuis le navigateur (clé publique ; l'offre gratuite refuse les envois serveur)
       let sent = false;
-      const cle = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
+      // Clé Web3Forms du compte de Vincent (créée le 03/12/2026) : les demandes arrivent dans sa boîte mail.
+      const cle = "55af1d8c-e910-441f-9168-ad72bbbdbf74";
       if (cle && json.mail) {
         try {
           const r = await fetch("https://api.web3forms.com/submit", {
