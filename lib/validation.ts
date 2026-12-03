@@ -4,7 +4,7 @@ import { guadeloupeDate } from "./guadeloupe-time";
 // Réservations et estimations acceptées jusqu'à un an à l'avance.
 const MAX_DAYS_AHEAD = 365;
 
-export const LIMITS = { name: 80, phone: 20, email: 120, flight: 40, note: 800, place: 120 };
+export const LIMITS = { name: 80, phone: 24, email: 120, flight: 40, note: 800, place: 120 };
 
 export function dateBounds(now = new Date()) {
   return { min: guadeloupeDate(now), max: guadeloupeDate(new Date(now.getTime() + MAX_DAYS_AHEAD * 86400000)) };

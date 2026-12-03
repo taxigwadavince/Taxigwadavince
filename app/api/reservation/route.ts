@@ -9,7 +9,6 @@ import { clampInt, dateError, isValidEmail, isValidName, isValidPhone, isValidTi
 type Payload = Record<string, string | number | boolean | null | undefined>;
 
 const clean = (v: unknown, max = 300) => String(v ?? "").replace(/[<>]/g, "").slice(0, max).trim();
-const CONTACTS = ["WhatsApp", "Appel", "E-mail"];
 
 // Limite simple contre les envois en rafale (par instance serveur) : 6 demandes par quart d'heure et par adresse
 const envois = new Map<string, number[]>();
@@ -33,12 +32,11 @@ export async function POST(req: Request) {
   const to = clean(body.to, LIMITS.place);
   const date = clean(body.date, 10);
   const time = clean(body.time, 5);
-  const contact = CONTACTS.includes(String(body.contact)) ? String(body.contact) : "WhatsApp";
 
   const invalid = new Set<string>();
   if (!isValidName(name)) invalid.add("nom");
   if (!isValidPhone(phone)) invalid.add("téléphone");
-  if ((email && !isValidEmail(email)) || (contact === "E-mail" && !email)) invalid.add("e-mail");
+  if (!isValidEmail(email)) invalid.add("e-mail");
   if (!from || !to) invalid.add("trajet");
   if (dateError(date)) invalid.add("date");
   if (!isValidTime(time)) invalid.add("heure");
@@ -62,7 +60,6 @@ export async function POST(req: Request) {
     extraHours > 0 ? `Temps supplémentaire : ${extraHours} h` : "",
     `Estimation à confirmer : ${clean(body.estimate, 30)}${body.km ? ` (${clean(body.km, 10)} km)` : ""}`,
     `Client : ${name} · ${phone}${email ? ` · ${email}` : ""}`,
-    `Confirmation souhaitée par : ${contact}`,
     body.note ? `Message : ${clean(body.note, LIMITS.note)}` : "",
   ].filter(Boolean);
   const text = lines.join("\n");
@@ -82,7 +79,6 @@ export async function POST(req: Request) {
     nom: name,
     telephone: phone,
     email: email || undefined,
-    contact,
     adultes: adults,
     enfants: children,
     valises: bags,

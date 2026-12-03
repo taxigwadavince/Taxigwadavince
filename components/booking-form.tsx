@@ -46,7 +46,7 @@ export function BookingForm() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  const [contact, setContact] = useState<"WhatsApp" | "Appel" | "E-mail">("WhatsApp");
+  const [indicatif, setIndicatif] = useState("+590");
   const [cgv, setCgv] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [route, setRoute] = useState<RouteResult | null>(null);
@@ -91,8 +91,8 @@ export function BookingForm() {
     }
     if (s === 3) {
       if (!isValidName(name)) e.name = "Indiquez votre nom (au moins 2 lettres).";
-      if (!isValidPhone(phone)) e.phone = "Numéro invalide : 9 à 15 chiffres (ex. 0690 12 34 56).";
-      if (contact === "E-mail" && !email.trim()) e.email = "Indiquez votre e-mail pour être confirmé par e-mail.";
+      if (!isValidPhone(fullPhone)) e.phone = "Numéro invalide : vérifiez l'indicatif et le numéro (ex. 690 12 34 56).";
+      if (!email.trim()) e.email = "Indiquez votre e-mail : Vincent vous confirme la course par e-mail.";
       else if (email.trim() && !isValidEmail(email)) e.email = "Adresse e-mail invalide (ex. marie@email.fr).";
     }
     if (s === 4 && !cgv) e.cgv = "Merci d'accepter les conditions de réservation.";
@@ -111,6 +111,10 @@ export function BookingForm() {
     setStep((s) => Math.max(1, s - 1));
   };
 
+  // Numéro complet avec indicatif : le 0 national de tête est retiré (+590 0690… devient +590 690…).
+  // Un numéro saisi en commençant par + est gardé tel quel.
+  const fullPhone = phone.trim().startsWith("+") ? phone.trim() : phone.trim() ? `${indicatif} ${phone.trim().replace(/^0+/, "")}` : "";
+
   const dateFr = when ? formatGuadeloupeDate(when) : "";
   const estText = est ? euro2(est.low) : "à confirmer";
   const paxText = `${adults} adulte${adults > 1 ? "s" : ""}${kids ? `, ${kids} enfant${kids > 1 ? "s" : ""}` : ""}`;
@@ -122,7 +126,7 @@ export function BookingForm() {
     const payload = {
       from: from?.label, fromSub: from?.sub, to: to?.label, toSub: to?.sub, date, time, dateFr,
       adults, children: kids, passengers: adults + kids, bags, flight, childSeat: child, extraHours: extra, note,
-      name, phone, email, contact, estimate: estText, km: est ? est.km : null,
+      name, phone: fullPhone, email, estimate: estText, km: est ? est.km : null,
     };
     try {
       const res = await fetch("/api/reservation", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
@@ -261,23 +265,21 @@ export function BookingForm() {
                     <input value={name} onChange={(e) => setName(e.target.value)} maxLength={LIMITS.name} autoComplete="name" placeholder="Ex. Marie Dupont" className="h-full w-full bg-transparent font-medium outline-none" />
                   </Field>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Téléphone" icon="ph:phone-bold" error={errors.phone}>
-                      <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(sanitizePhone(e.target.value))} maxLength={LIMITS.phone} autoComplete="tel" placeholder="Ex. 0690 12 34 56" className="h-full w-full bg-transparent font-medium outline-none" />
-                    </Field>
-                    <Field label={contact === "E-mail" ? "E-mail" : "E-mail (facultatif)"} icon="ph:envelope-simple-bold" error={errors.email}>
+                    <div>
+                      <label htmlFor="resa-tel" className="mb-1.5 block text-[0.7rem] font-semibold tracking-normal text-gris uppercase min-[400px]:text-[0.78rem] min-[400px]:tracking-wide">Téléphone</label>
+                      <span className={cn("flex h-14 items-center gap-2 rounded-[16px] bg-white pr-4 pl-3 ring-1 focus-within:ring-2 focus-within:ring-vert", errors.phone ? "ring-red-400" : "ring-vert/15")}>
+                        <select aria-label="Indicatif du pays" value={indicatif} onChange={(e) => setIndicatif(e.target.value)} className="h-10 w-[6.4rem] shrink-0 cursor-pointer truncate rounded-[10px] bg-menthe px-2 text-sm font-semibold text-vert outline-none">
+                          {INDICATIFS.map((i) => (
+                            <option key={i.pays} value={i.code}>{i.drapeau} {i.code} {i.pays}</option>
+                          ))}
+                        </select>
+                        <input id="resa-tel" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(sanitizePhone(e.target.value))} maxLength={LIMITS.phone} autoComplete="tel-national" placeholder="690 12 34 56" className="h-full w-full min-w-0 bg-transparent font-medium outline-none" />
+                      </span>
+                      <Err msg={errors.phone} />
+                    </div>
+                    <Field label="E-mail" icon="ph:envelope-simple-bold" error={errors.email}>
                       <input type="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} maxLength={LIMITS.email} autoComplete="email" placeholder="Ex. marie@email.fr" className="h-full w-full bg-transparent font-medium outline-none" />
                     </Field>
-                  </div>
-                  <div>
-                    <p className="mb-1.5 text-[0.7rem] font-semibold tracking-normal text-gris uppercase min-[400px]:text-[0.78rem] min-[400px]:tracking-wide">Confirmation souhaitée par</p>
-                    <div className="grid grid-cols-3 gap-2">
-                      {(["WhatsApp", "Appel", "E-mail"] as const).map((c) => (
-                        <button key={c} type="button" onClick={() => setContact(c)} aria-pressed={contact === c} className={cn("flex h-12 items-center justify-center gap-2 rounded-[14px] text-sm font-semibold ring-1 transition-colors", contact === c ? "bg-vert text-creme ring-vert" : "bg-white text-vert ring-vert/15 hover:bg-menthe")}>
-                          <Icon name={c === "WhatsApp" ? "si:whatsapp" : c === "Appel" ? "ph:phone-bold" : "ph:envelope-simple-bold"} className="size-4" />
-                          {c}
-                        </button>
-                      ))}
-                    </div>
                   </div>
                   <p className="text-xs leading-relaxed text-gris">
                     Vos coordonnées servent uniquement à organiser votre course. Voir la <Link href="/confidentialite" className="font-semibold text-vert underline underline-offset-2">politique de confidentialité</Link>.
@@ -293,7 +295,7 @@ export function BookingForm() {
                     <Row k="Passagers" v={`${paxText} · ${bags} valise${bags > 1 ? "s" : ""}${child ? " · siège enfant" : ""}`} />
                     {flight && <Row k="Vol / bateau" v={flight} />}
                     {extra > 0 && <Row k="Temps supplémentaire" v={`${extra} h`} />}
-                    <Row k="Contact" v={`${name} · ${phone} · ${contact}`} />
+                    <Row k="Contact" v={`${name} · ${fullPhone} · ${email}`} />
                     {est?.lines.map((l) => <Row key={l.label} k={l.label} v={euro2(l.value)} />)}
                     <Row k="Total estimé" v={estText} strong />
                   </dl>
@@ -375,6 +377,24 @@ function Err({ msg }: { msg?: string }) {
     </p>
   );
 }
+
+// Indicatifs proposés : Guadeloupe par défaut, puis les provenances les plus fréquentes des clients.
+const INDICATIFS = [
+  { code: "+590", pays: "Guadeloupe", drapeau: "🇬🇵" },
+  { code: "+33", pays: "France", drapeau: "🇫🇷" },
+  { code: "+596", pays: "Martinique", drapeau: "🇲🇶" },
+  { code: "+594", pays: "Guyane", drapeau: "🇬🇫" },
+  { code: "+262", pays: "Réunion", drapeau: "🇷🇪" },
+  { code: "+590", pays: "Saint-Martin, Saint-Barth", drapeau: "🇲🇫" },
+  { code: "+32", pays: "Belgique", drapeau: "🇧🇪" },
+  { code: "+41", pays: "Suisse", drapeau: "🇨🇭" },
+  { code: "+1", pays: "États-Unis, Canada", drapeau: "🇺🇸" },
+  { code: "+44", pays: "Royaume-Uni", drapeau: "🇬🇧" },
+  { code: "+49", pays: "Allemagne", drapeau: "🇩🇪" },
+  { code: "+39", pays: "Italie", drapeau: "🇮🇹" },
+  { code: "+34", pays: "Espagne", drapeau: "🇪🇸" },
+  { code: "+31", pays: "Pays-Bas", drapeau: "🇳🇱" },
+];
 
 function Field({ label, icon, error, children }: { label: string; icon: string; error?: string; children: React.ReactNode }) {
   return (
