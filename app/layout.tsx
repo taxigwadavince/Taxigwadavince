@@ -15,6 +15,9 @@ import { SiteOnly } from "@/components/site-only";
 const syne = Syne({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-syne", display: "swap" });
 const poppins = Poppins({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700", "800"], variable: "--font-poppins", display: "swap" });
 
+const GOOGLE_VERIFICATION = "dYLWHjlsPvovAd5oV-eXp1_to6wFIIHu6MCpu4Wx1cw";
+const BING_VERIFICATION = "";
+
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
@@ -35,6 +38,11 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image" },
   alternates: { canonical: "/" },
+  // Codes de validation Search Console et Bing Webmaster Tools (balise meta) : coller ici le code fourni.
+  verification: {
+    ...(GOOGLE_VERIFICATION ? { google: GOOGLE_VERIFICATION } : {}),
+    ...(BING_VERIFICATION ? { other: { "msvalidate.01": BING_VERIFICATION } } : {}),
+  },
 };
 
 export const viewport: Viewport = { themeColor: "#0a4624", width: "device-width", initialScale: 1 };
