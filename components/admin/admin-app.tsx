@@ -7,6 +7,7 @@ import { motion, AnimatePresence, useDragControls } from "motion/react";
 import { Icon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { VueContenu } from "./contenu";
+import { EditeurVisuel } from "./editeur-visuel";
 import { SECTIONS } from "@/lib/admin-contenu";
 import { STATUTS_RESA, type ResaAdmin, type StatutResa } from "@/lib/admin-types";
 
@@ -30,7 +31,7 @@ function whatsapp(t?: string) {
 /* ---------- Arborescence ---------- */
 type Vue = { id: string; titre: string; icon: string; section?: string };
 const ARBRE: { titre: string; items: Vue[] }[] = [
-  { titre: "", items: [{ id: "accueil", titre: "Vue d'ensemble", icon: "ph:house-bold" }] },
+  { titre: "", items: [{ id: "accueil", titre: "Vue d'ensemble", icon: "ph:house-bold" }, { id: "editer", titre: "Modifier mon site", icon: "ph:pencil-simple-bold" }] },
   { titre: "Courses", items: [{ id: "reservations", titre: "Réservations reçues", icon: "ph:tray-bold" }] },
   ...SECTIONS.map((g) => ({ titre: g.titre, items: g.items.map((s) => ({ id: `site:${s.id}`, titre: s.titre, icon: s.icon, section: s.id })) })),
   { titre: "Mon compte", items: [{ id: "motdepasse", titre: "Mot de passe", icon: "ph:lock-bold" }] },
@@ -152,6 +153,7 @@ export function AdminApp() {
           {vue === "accueil" && <VueAccueil resas={resas} auj={auj} aller={aller} ouvrir={setOuverte} />}
           {vue === "reservations" && <VueReservations resas={resas} auj={auj} ouvrir={setOuverte} />}
           {vue === "motdepasse" && <VueMotDePasse signaler={setMessage} />}
+          {vue === "editer" && <EditeurVisuel signaler={setMessage} />}
           {courante.section && <VueContenu key={courante.section} signaler={setMessage} depart={courante.section} sansMenu />}
         </main>
       </div>

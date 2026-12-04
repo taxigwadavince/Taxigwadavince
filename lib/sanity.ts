@@ -12,15 +12,17 @@ const api = () => process.env.SANITY_API_HOST ?? `https://${projectId}.api.sanit
 export const sanityActif = Boolean(projectId);
 
 // Lecture GROQ, toujours fraîche (api et non apicdn : une réservation doit être visible immédiatement)
-export async function sanityQuery<T>(query: string, params: Record<string, unknown> = {}, opts: { revalidate?: number; tags?: string[] } = {}): Promise<T | null> {
+export async function sanityQuery<T>(query: string, params: Record<string, unknown> = {}, opts: { revalidate?: number; tags?: string[]; brouillons?: boolean } = {}): Promise<T | null> {
   if (!projectId) return null;
   const qs = new URLSearchParams({ query });
   for (const [k, v] of Object.entries(params)) qs.set(`$${k}`, JSON.stringify(v));
+  // Éditeur visuel (mode brouillon) : les brouillons « drafts.<id> » remplacent les documents publiés, jamais mis en cache
+  if (opts.brouillons) qs.set("perspective", "previewDrafts");
   try {
     const res = await fetch(`${api()}/v${apiVersion}/data/query/${dataset}?${qs}`, {
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       // Contenu éditorial : mis en cache 60 s (et vidé à chaque publication via /api/revalidate) ; réservations : toujours frais
-      ...(opts.revalidate !== undefined ? { next: { revalidate: opts.revalidate, tags: opts.tags } } : { cache: "no-store" as const }),
+      ...(opts.revalidate !== undefined && !opts.brouillons ? { next: { revalidate: opts.revalidate, tags: opts.tags } } : { cache: "no-store" as const }),
     });
     if (!res.ok) throw new Error(`Sanity ${res.status}`);
     return ((await res.json()) as { result: T }).result;

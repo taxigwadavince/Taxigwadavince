@@ -7,7 +7,8 @@ import { FloatingCta } from "@/components/floating-cta";
 import { FloatingWhatsapp } from "@/components/floating-whatsapp";
 import { ScrollProgress } from "@/components/scroll-progress";
 import { site } from "@/lib/site";
-import { cmsServeur } from "@/lib/cms";
+import { cmsServeur, enEdition } from "@/lib/cms";
+import { ModeEdition } from "@/components/edition/mode-edition";
 import { CmsClient } from "@/components/cms-client";
 import { SiteOnly } from "@/components/site-only";
 
@@ -78,6 +79,7 @@ function jsonLdSite() {
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const cms = await cmsServeur();
+  const edition = await enEdition();
   const jsonLd = jsonLdSite();
   return (
     <html lang="fr" data-scroll-behavior="smooth" className={`${syne.variable} ${poppins.variable}`} suppressHydrationWarning>
@@ -88,6 +90,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <SiteOnly><ScrollProgress /><Navbar /></SiteOnly>
           <main className="overflow-x-clip">{children}</main>
           <SiteOnly><Footer /><FloatingCta /><FloatingWhatsapp /></SiteOnly>
+          {edition && <ModeEdition data={cms} />}
         </CmsClient>
       </body>
     </html>

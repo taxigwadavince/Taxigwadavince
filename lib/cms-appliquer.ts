@@ -14,11 +14,11 @@ export type CmsData = {
   reglages?: { telephone?: Txt; email?: Txt; adresse?: Txt; ville?: Txt; horaires?: Txt; paiement?: Txt; nombreAvis?: number | null; lienAvisGoogle?: Txt } | null;
   tarifs?: { fraisDepart?: number | null; kmJour?: number | null; kmNuit?: number | null; heureAttente?: number | null; minimum?: number | null; forfaitAeroportBergevin?: number | null } | null;
   accueil?: (Record<string, Txt | string[] | null | { titre?: Txt; texte?: Txt }[]> & { chauffeurPhoto?: Txt; atouts?: string[] | null; etapes?: { titre?: Txt; texte?: Txt }[] | null }) | null;
-  prestations?: { cle?: Txt; titre?: Txt; sousTitre?: Txt; texte?: Txt; photo?: Txt; legende?: Txt; description?: Txt; pointsForts?: string[] | null }[] | null;
-  avis?: { nom?: Txt; texte?: Txt }[] | null;
+  prestations?: { _id?: string; cle?: Txt; titre?: Txt; sousTitre?: Txt; texte?: Txt; photo?: Txt; legende?: Txt; description?: Txt; pointsForts?: string[] | null }[] | null;
+  avis?: { _id?: string; nom?: Txt; texte?: Txt }[] | null;
   pageTarifs?: Record<string, Txt> | null;
   infosLegales?: Record<string, Txt> | null;
-  questions?: { rubrique?: Txt; q?: Txt; a?: Txt; surAccueil?: boolean | null; lienTexte?: Txt; lienAdresse?: Txt; motsCles?: Txt }[] | null;
+  questions?: { _id?: string; rubrique?: Txt; q?: Txt; a?: Txt; surAccueil?: boolean | null; lienTexte?: Txt; lienAdresse?: Txt; motsCles?: Txt }[] | null;
 };
 
 // Valeurs du code, figées au chargement : on repart toujours d'elles (un champ vidé retrouve son texte d'origine)
