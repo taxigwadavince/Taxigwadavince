@@ -21,3 +21,15 @@ export async function POST(req: Request) {
   if (!(await sanityMutate([{ patch: { id: b.id, set: { statut: b.statut } } }]))) return NextResponse.json({ erreur: "Enregistrement impossible" }, { status: 502 });
   return NextResponse.json({ ok: true });
 }
+
+// Suppression définitive d'une réservation (Vincent ne veut plus la voir)
+export async function DELETE(req: Request) {
+  const id = new URL(req.url).searchParams.get("id") ?? "";
+  if (!/^resa\.[A-Za-z0-9-]{4,40}$/.test(id)) return NextResponse.json({ erreur: "Requête invalide" }, { status: 400 });
+  const existe = await sanityQuery<{ _type: string } | null>(`*[_id == $id][0]{ _type }`, { id });
+  if (existe?._type !== "reservation") return NextResponse.json({ erreur: "Réservation introuvable" }, { status: 404 });
+  if (!(await sanityMutate([{ delete: { id } }]))) return NextResponse.json({ erreur: "Suppression impossible" }, { status: 502 });
+  const reste = await sanityQuery<number>(`count(*[_id == $id])`, { id });
+  if (reste !== 0) return NextResponse.json({ erreur: "Suppression impossible" }, { status: 502 });
+  return NextResponse.json({ ok: true });
+}

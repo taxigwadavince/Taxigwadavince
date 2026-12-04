@@ -71,6 +71,17 @@ export function AdminApp() {
     await charger();
   }
 
+  async function supprimerResa(r: ResaAdmin) {
+    setOccupe(true);
+    const res = await fetch(`/api/admin/reservations?id=${encodeURIComponent(r._id)}`, { method: "DELETE" });
+    setOccupe(false);
+    if (res.status === 401) return window.location.replace("/admin/connexion");
+    if (!res.ok) return setMessage("Suppression impossible, réessayez.");
+    setResas((liste) => liste?.filter((x) => x._id !== r._id) ?? liste);
+    setOuverte(null);
+    setMessage("Réservation supprimée");
+  }
+
   async function deconnexion() {
     await fetch("/api/admin/login", { method: "DELETE" });
     window.location.replace("/admin/connexion");
@@ -158,7 +169,7 @@ export function AdminApp() {
         </main>
       </div>
 
-      <Fiche resa={ouverte} fermer={() => setOuverte(null)} changer={changerStatut} occupe={occupe} />
+      <Fiche resa={ouverte} fermer={() => setOuverte(null)} changer={changerStatut} supprimer={supprimerResa} occupe={occupe} />
 
       <AnimatePresence>
         {message && (
@@ -336,10 +347,11 @@ function VueMotDePasse({ signaler }: { signaler: (m: string) => void }) {
 
 /* ---------- Fiche d'une course ---------- */
 // MCP: 21st.dev « Drawer » (id 31360) : feuille du bas, poignée, glisser pour fermer, lignes de détail
-function Fiche({ resa, fermer, changer, occupe }: { resa: ResaAdmin | null; fermer: () => void; changer: (r: ResaAdmin, s: StatutResa, ok: string) => void; occupe: boolean }) {
+function Fiche({ resa, fermer, changer, supprimer, occupe }: { resa: ResaAdmin | null; fermer: () => void; changer: (r: ResaAdmin, s: StatutResa, ok: string) => void; supprimer: (r: ResaAdmin) => void; occupe: boolean }) {
   const [confirmerAnnulation, setConfirmerAnnulation] = useState(false);
+  const [confirmerSuppression, setConfirmerSuppression] = useState(false);
   const glisser = useDragControls();
-  useEffect(() => { Promise.resolve().then(() => setConfirmerAnnulation(false)); }, [resa?._id]);
+  useEffect(() => { Promise.resolve().then(() => { setConfirmerAnnulation(false); setConfirmerSuppression(false); }); }, [resa?._id]);
   const wa = whatsapp(resa?.telephone);
   return (
     <AnimatePresence>
@@ -421,6 +433,19 @@ function Fiche({ resa, fermer, changer, occupe }: { resa: ResaAdmin | null; ferm
                 ) : (
                   <button onClick={() => setConfirmerAnnulation(true)} className="rounded-full py-2.5 font-sans text-sm font-semibold text-[#9b2c2c] hover:bg-[#f6dcd6]/60">Annuler la course</button>
                 )
+              )}
+              {confirmerSuppression ? (
+                <div className="rounded-2xl bg-[#f6dcd6] p-4">
+                  <p className="font-sans text-sm font-semibold text-[#9b2c2c]">Supprimer définitivement cette réservation ? Elle disparaîtra de votre espace.</p>
+                  <div className="mt-3 flex gap-2">
+                    <button disabled={occupe} onClick={() => supprimer(resa)} className="flex-1 rounded-full bg-[#9b2c2c] py-2.5 font-sans text-sm font-semibold text-white">Oui, supprimer</button>
+                    <button onClick={() => setConfirmerSuppression(false)} className="flex-1 rounded-full border border-[#9b2c2c]/30 py-2.5 font-sans text-sm font-semibold text-[#9b2c2c]">Non</button>
+                  </div>
+                </div>
+              ) : (
+                <button onClick={() => setConfirmerSuppression(true)} className="inline-flex items-center justify-center gap-2 rounded-full py-2.5 font-sans text-sm font-semibold text-gris hover:bg-[#f6dcd6]/60 hover:text-[#9b2c2c]">
+                  <Icon name="ph:trash-bold" className="size-4" />Supprimer la réservation
+                </button>
               )}
             </div>
           </motion.aside>
