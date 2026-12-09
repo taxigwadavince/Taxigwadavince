@@ -1,11 +1,11 @@
 "use client";
 
 // INSPIRATION: INSPIRATIONS-READ.md idée 3 (billet Départ / Destination de Kwezi Transit). Champ de lieu qui propose
-// d'abord les lieux fréquents (aéroport, ports, communes), puis toute adresse de l'île (hôtel, rue, gîte) via OpenStreetMap.
+// d'abord les lieux fréquents (aéroport, ports, communes), puis toute adresse de l'île (hôtel, rue, gîte) via Google (si la clé est en place), la BAN et OpenStreetMap.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { PLACES } from "@/lib/places";
-import { searchAddress, type AddressHit } from "@/lib/route";
+import { resolvePlace, searchAddress, type AddressHit } from "@/lib/route";
 import { Icon } from "./icons";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +35,9 @@ export function PlacePicker({
   const [hits, setHits] = useState<AddressHit[]>([]);
   const [loading, setLoading] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  // Jeton de session Google : une recherche + un choix = une seule facturation
+  const session = useRef("");
+  const nouvelleSession = () => (session.current = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
 
   useEffect(() => {
     if (value) setQ(value.label);
@@ -59,7 +62,8 @@ export function PlacePicker({
     }
     setLoading(true);
     const t = setTimeout(async () => {
-      setHits(await searchAddress(n));
+      if (!session.current) nouvelleSession();
+      setHits(await searchAddress(n, session.current));
       setLoading(false);
     }, 350);
     return () => clearTimeout(t);
@@ -69,6 +73,19 @@ export function PlacePicker({
     onChange(p);
     setQ(p.label);
     setOpen(false);
+  };
+
+  // Adresse Google : coordonnées demandées au moment du choix
+  const pickHit = async (h: AddressHit) => {
+    if (!h.placeId) return pick({ label: h.label, sub: h.sub, lat: h.lat, lon: h.lon });
+    setQ(h.label);
+    setOpen(false);
+    setLoading(true);
+    const pos = await resolvePlace(h.placeId, session.current);
+    session.current = "";
+    setLoading(false);
+    if (pos) pick({ label: h.label, sub: h.sub, lat: pos.lat, lon: pos.lon });
+    else setOpen(true);
   };
 
   const dark = tone === "sombre";
@@ -120,8 +137,8 @@ export function PlacePicker({
             ))}
             {hits.length > 0 && <li className="px-3 pt-3 pb-1 text-[0.7rem] font-semibold tracking-widest text-gris uppercase">Adresses</li>}
             {hits.map((h, i) => (
-              <li key={`${h.lat}-${h.lon}-${i}`}>
-                <button type="button" onClick={() => pick({ label: h.label, sub: h.sub, lat: h.lat, lon: h.lon })} className="flex min-h-12 w-full items-center gap-3 rounded-[12px] px-3 py-2 text-left hover:bg-menthe">
+              <li key={h.placeId ?? `${h.lat}-${h.lon}-${i}`}>
+                <button type="button" onClick={() => void pickHit(h)} className="flex min-h-12 w-full items-center gap-3 rounded-[12px] px-3 py-2 text-left hover:bg-menthe">
                   <Icon name="ph:map-pin-bold" className="size-4 text-or-600" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{h.label}</span>

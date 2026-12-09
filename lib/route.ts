@@ -56,7 +56,8 @@ export async function getRoute(a: LatLon, b: LatLon): Promise<RouteResult> {
   return { km, minutes: Math.round((km / 42) * 60), coords: [[a.lat, a.lon], [b.lat, b.lon]], exact: false };
 }
 
-export type AddressHit = { label: string; sub: string; lat: number; lon: number };
+// Résultat Google : coordonnées inconnues tant que le lieu n'est pas choisi (placeId, voir resolvePlace)
+export type AddressHit = { label: string; sub: string; lat: number; lon: number; placeId?: string };
 
 // Recherche d'adresse libre limitée à la Guadeloupe.
 // 1) Base Adresse Nationale (Géoplateforme IGN) : toutes les rues et numéros officiels, y compris les cités et lotissements
@@ -97,14 +98,43 @@ async function searchPhoton(q: string): Promise<AddressHit[]> {
   }
 }
 
-export async function searchAddress(q: string): Promise<AddressHit[]> {
+// 0) Google (Places, via /api/adresses) en premier quand la clé est en place : hôtels, gîtes, commerces, rues.
+//    null = pas de clé ou Google indisponible : on garde la BAN et OpenStreetMap seules.
+async function searchGoogle(q: string, session: string): Promise<AddressHit[] | null> {
+  try {
+    const res = await fetch(`/api/adresses?q=${encodeURIComponent(q)}&s=${encodeURIComponent(session)}`);
+    if (!res.ok) return null;
+    const { hits } = (await res.json()) as { hits: { placeId: string; label: string; sub: string }[] };
+    return hits.map((h) => ({ ...h, lat: NaN, lon: NaN }));
+  } catch {
+    return null;
+  }
+}
+
+export async function resolvePlace(placeId: string, session: string): Promise<LatLon | null> {
+  try {
+    const res = await fetch(`/api/adresses?id=${encodeURIComponent(placeId)}&s=${encodeURIComponent(session)}`);
+    if (!res.ok) return null;
+    const p = (await res.json()) as LatLon;
+    return Number.isFinite(p.lat) && Number.isFinite(p.lon) ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+const memeLibelle = (a: string, b: string) => a.toLowerCase().replace(/\W+/g, " ").trim() === b.toLowerCase().replace(/\W+/g, " ").trim();
+
+export async function searchAddress(q: string, session = ""): Promise<AddressHit[]> {
   if (q.trim().length < 3) return [];
-  const [ban, osm] = await Promise.all([searchBan(q), searchPhoton(q)]);
+  const [google, ban, osm] = await Promise.all([searchGoogle(q, session), searchBan(q), searchPhoton(q)]);
   const out: AddressHit[] = [];
   const key = (h: AddressHit) => `${h.label.toLowerCase()}|${h.lat.toFixed(3)}|${h.lon.toFixed(3)}`;
   const seen = new Set<string>();
-  for (const h of [...ban, ...osm]) {
-    if (seen.has(key(h))) continue;
+  // Avec Google : ses résultats d'abord, complétés par les adresses officielles de la BAN qu'il n'a pas
+  const autres = google ? ban : [...ban, ...osm];
+  for (const h of google ?? []) out.push(h);
+  for (const h of autres) {
+    if (seen.has(key(h)) || out.some((g) => g.placeId && memeLibelle(g.label, h.label))) continue;
     seen.add(key(h));
     out.push(h);
   }

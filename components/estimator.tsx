@@ -133,6 +133,16 @@ export function Estimator() {
               <Icon name="ph:path-bold" className="size-4 animate-spin text-or" /> Calcul de l&apos;itinéraire
             </span>
           )}
+          {from && to && !loading && (
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&origin=${from.lat},${from.lon}&destination=${to.lat},${to.lon}&travelmode=driving`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="absolute top-4 right-4 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-2 text-xs font-semibold text-vert-900 shadow-[0_8px_20px_-10px_rgba(0,0,0,0.5)] backdrop-blur hover:bg-white sm:top-5 sm:right-5"
+            >
+              Voir dans Google Maps <Icon name="ph:arrow-up-right-bold" className="size-3.5" />
+            </a>
+          )}
         </div>
         <div className="relative -mt-14 px-3 sm:px-6">
           {est && route && from && to ? (
